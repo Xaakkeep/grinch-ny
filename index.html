@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Интерактивный Гринч</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <div id="snow-container"></div>
+
+    <div class="container">
+        <h1 id="main-title">Счастливого Рождества!</h1>
+        <p class="status-text" id="status">Нажми на Гринча или поводи мышкой</p>
+
+        <div class="grinch-wrapper" id="grinch-box" title="Кликни на меня!">
+            <svg viewBox="0 0 300 320" id="grinch-svg">
+                <!-- Колпак Санты -->
+                <path d="M 90 95 C 100 20, 210 10, 245 75 C 225 75, 200 65, 195 95 Z" fill="#dc2626" />
+                <circle cx="248" cy="78" r="14" fill="#f8fafc" />
+                <rect x="80" y="85" width="140" height="24" rx="12" fill="#f8fafc" />
+
+                <!-- Хохолок на макушке -->
+                <path d="M 140 85 Q 150 60 160 85" stroke="#65a30d" stroke-width="6" fill="none" stroke-linecap="round"/>
+
+                <!-- Голова (грушевидная форма Гринча) -->
+                <path d="M 150 95 
+                         C 195 95, 210 135, 210 165 
+                         C 210 195, 235 215, 230 250 
+                         C 225 285, 190 300, 150 300 
+                         C 110 300, 75 285, 70 250 
+                         C 65 215, 90 195, 90 165 
+                         C 90 135, 105 95, 150 95 Z" 
+                      fill="url(#furGradient)" />
+
+                <!-- Градиент меха -->
+                <defs>
+                    <radialGradient id="furGradient" cx="50%" cy="40%" r="60%">
+                        <stop offset="0%" stop-color="#a3e635" />
+                        <stop offset="70%" stop-color="#84cc16" />
+                        <stop offset="100%" stop-color="#4d7c0f" />
+                    </radialGradient>
+                </defs>
+
+                <!-- Мех на щеках -->
+                <path d="M 72 235 L 55 242 L 73 252" fill="#84cc16" />
+                <path d="M 228 235 L 245 242 L 227 252" fill="#84cc16" />
+
+                <!-- Глаза (желтые белки) -->
+                <ellipse cx="122" cy="175" rx="20" ry="15" fill="#fef08a" stroke="#365314" stroke-width="2" />
+                <ellipse cx="178" cy="175" rx="20" ry="15" fill="#fef08a" stroke="#365314" stroke-width="2" />
+
+                <!-- Зрачки (двигаются через JS) -->
+                <g id="pupils">
+                    <circle id="pupil-left" cx="122" cy="175" r="7" fill="#dc2626" />
+                    <circle id="pupil-left-dot" cx="120" cy="173" r="2.5" fill="#ffffff" />
+                    
+                    <circle id="pupil-right" cx="178" cy="175" r="7" fill="#dc2626" />
+                    <circle id="pupil-right-dot" cx="176" cy="173" r="2.5" fill="#ffffff" />
+                </g>
+
+                <!-- Брови (пушистые, зеленые) -->
+                <path class="eyebrow eyebrow-left" d="M 95 152 Q 120 162 142 156" stroke="#365314" stroke-width="8" fill="none" stroke-linecap="round" />
+                <path class="eyebrow eyebrow-right" d="M 205 152 Q 180 162 158 156" stroke="#365314" stroke-width="8" fill="none" stroke-linecap="round" />
+
+                <!-- Нос -->
+                <path d="M 142 205 Q 150 215 158 205 Q 150 198 142 205 Z" fill="#365314" />
+
+                <!-- Рот / Ухмылка -->
+                <path id="grinch-mouth" class="mouth" d="M 95 245 Q 150 280 205 235" stroke="#365314" stroke-width="5" fill="none" stroke-linecap="round" />
+                <!-- Ямочки на концах улыбки -->
+                <path d="M 92 240 Q 98 245 93 252" stroke="#365314" stroke-width="3" fill="none" stroke-linecap="round" />
+                <path d="M 208 230 Q 202 236 207 243" stroke="#365314" stroke-width="3" fill="none" stroke-linecap="round" />
+            </svg>
+        </div>
+
+        <div class="controls">
+            <button class="primary" id="btn-mood">Сменить настроение</button>
+            <button id="btn-steal">Украсть праздник</button>
+            <button id="btn-snow">Снег: ВКЛ</button>
+        </div>
+    </div>
+
+    <div class="heart-meter">
+        <span class="heart-icon" id="heart">💚</span>
+        <span id="heart-size">Размер сердца: 1x</span>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>

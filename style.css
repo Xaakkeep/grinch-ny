@@ -1,0 +1,181 @@
+:root {
+    --bg-color: #0f172a;
+    --card-bg: #1e293b;
+    --grinch-green: #84cc16;
+    --grinch-dark: #4d7c0f;
+    --accent-red: #ef4444;
+    --text-color: #f8fafc;
+}
+
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    user-select: none;
+}
+
+body {
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    background: radial-gradient(circle at top, #1e293b, #090d16);
+    color: var(--text-color);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    position: relative;
+}
+
+/* Контейнер для снега */
+#snow-container {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 1;
+}
+
+.snowflake {
+    position: absolute;
+    top: -10px;
+    color: white;
+    opacity: 0.8;
+    animation: fall linear forwards;
+}
+
+@keyframes fall {
+    to {
+        transform: translateY(105vh);
+    }
+}
+
+/* Основной интерфейс */
+.container {
+    z-index: 2;
+    text-align: center;
+    padding: 20px;
+    max-width: 500px;
+    width: 100%;
+}
+
+h1 {
+    font-size: 2rem;
+    margin-bottom: 10px;
+    transition: transform 0.6s cubic-bezier(0.68, -0.55, 0.27, 1.55), opacity 0.5s;
+}
+
+h1.stolen {
+    transform: translateY(150px) scale(0) rotate(360deg);
+    opacity: 0;
+}
+
+.status-text {
+    color: #94a3b8;
+    margin-bottom: 20px;
+    min-height: 24px;
+    font-size: 1.05rem;
+}
+
+/* Сцена с Гринчем */
+.grinch-wrapper {
+    position: relative;
+    width: 300px;
+    height: 320px;
+    margin: 0 auto 25px;
+    cursor: pointer;
+    transition: transform 0.2s ease;
+}
+
+.grinch-wrapper:active {
+    transform: scale(0.95);
+}
+
+svg {
+    width: 100%;
+    height: 100%;
+    filter: drop-shadow(0 15px 25px rgba(0, 0, 0, 0.5));
+}
+
+/* Анимации частей лица */
+.eyebrow {
+    transition: transform 0.3s ease;
+    transform-origin: center;
+}
+
+.mouth {
+    transition: d 0.3s ease;
+}
+
+/* Режим злости */
+.angry .eyebrow-left {
+    transform: rotate(18deg) translateY(6px);
+}
+.angry .eyebrow-right {
+    transform: rotate(-18deg) translateY(6px);
+}
+
+/* Режим доброты */
+.kind .eyebrow-left {
+    transform: rotate(-12deg) translateY(-4px);
+}
+.kind .eyebrow-right {
+    transform: rotate(12deg) translateY(-4px);
+}
+
+/* Кнопки управления */
+.controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    justify-content: center;
+}
+
+button {
+    background: var(--card-bg);
+    color: var(--text-color);
+    border: 1px solid #334155;
+    padding: 12px 18px;
+    border-radius: 12px;
+    font-size: 0.95rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+button:hover {
+    background: #334155;
+    transform: translateY(-2px);
+}
+
+button.primary {
+    background: var(--grinch-dark);
+    border-color: var(--grinch-green);
+}
+
+button.primary:hover {
+    background: #3f6212;
+}
+
+/* Индикатор сердца */
+.heart-meter {
+    position: fixed;
+    bottom: 20px;
+    right: 20px;
+    background: var(--card-bg);
+    padding: 12px 18px;
+    border-radius: 16px;
+    border: 1px solid #334155;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    z-index: 2;
+}
+
+.heart-icon {
+    font-size: 1.5rem;
+    display: inline-block;
+    transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+}
