@@ -3,197 +3,267 @@ const grinchSvg = document.getElementById('grinch-svg');
 const mouth = document.getElementById('grinch-mouth');
 const statusText = document.getElementById('status');
 const mainTitle = document.getElementById('main-title');
-const systemStatus = document.getElementById('system-status');
-const hateScoreEl = document.getElementById('hate-score');
+const heartIcon = document.getElementById('heart');
+const heartSizeText = document.getElementById('heart-size');
 
 const pupilLeft = document.getElementById('pupil-left');
-const pupilLeftCore = document.getElementById('pupil-left-core');
+const pupilLeftDot = document.getElementById('pupil-left-dot');
 const pupilRight = document.getElementById('pupil-right');
-const pupilRightCore = document.getElementById('pupil-right-core');
+const pupilRightDot = document.getElementById('pupil-right-dot');
 
-// Взрослые саркастичные фразы
-const quotes = [
+// Состояния персонажа
+const moods = [
     {
-        text: '«Опять эти мандарины, пробки 10 баллов и фейерверки в три часа ночи...»',
-        mood: 'smirk',
-        mouth: 'M 102 242 Q 165 272 218 225'
+        name: 'smirk',
+        class: '',
+        mouthPath: 'M 95 245 Q 150 280 205 235',
+        phrase: '«Какой коварный план...»'
     },
     {
-        text: '«Итоги года? Выжил — уже неплохой KPI. Закрывайте вкладку.»',
-        mood: 'furious',
-        mouth: 'M 110 255 Q 160 232 210 255'
+        name: 'angry',
+        class: 'angry',
+        mouthPath: 'M 105 265 Q 150 235 195 265',
+        phrase: '«Ненавижу весь этот шум и мишуру!»'
     },
     {
-        text: '«Если кто-то ещё раз спросит про планы на январские — я выключу интернет.»',
-        mood: 'furious',
-        mouth: 'M 115 258 L 205 245'
-    },
-    {
-        text: '«Обожаю запах сгоревших дедлайнов по утрам перед праздниками.»',
-        mood: 'smirk',
-        mouth: 'M 100 238 Q 160 278 220 228'
-    },
-    {
-        text: '«Моё сердце не выросло в три раза. Это просто тахикардия от кофе.»',
-        mood: 'smirk',
-        mouth: 'M 108 248 Q 160 262 212 238'
+        name: 'kind',
+        class: 'kind',
+        mouthPath: 'M 100 240 Q 150 295 200 240',
+        phrase: '«Ладно, может Новый год — это не так уж плохо!»'
     }
 ];
 
-let quoteIndex = 0;
-let hateScore = 84;
-let blackout = false;
-let soundEnabled = false;
-let audioCtx = null;
+let currentMoodIndex = 0;
+let isStolen = false;
+let snowEnabled = true;
+let candiesCaught = 0;
 
-// Генератор мрачного синтезаторного звука (без внешних файлов)
-function playGrinchSound(type = 'click') {
-    if (!soundEnabled) return;
-    if (!audioCtx) {
-        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-    }
-    const osc = audioCtx.createOscillator();
-    const gain = audioCtx.createGain();
+// Режим поздравления: 'tts' (текст) или 'audio' (запись с микрофона)
+let greetingMode = 'tts';
+let savedTtsText = localStorage.getItem('grinch_tts') || 'С Новым годом! Так уж и быть, сегодня я не буду воровать ваши подарки. Счастья и здоровья!';
+let recordedAudioUrl = null;
 
-    osc.type = type === 'growl' ? 'sawtooth' : 'triangle';
-    const now = audioCtx.currentTime;
-
-    if (type === 'growl') {
-        osc.frequency.setValueAtTime(95, now);
-        osc.frequency.exponentialRampToValueAtTime(55, now + 0.25);
-        gain.gain.setValueAtTime(0.15, now);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
-    } else {
-        osc.frequency.setValueAtTime(220, now);
-        osc.frequency.exponentialRampToValueAtTime(110, now + 0.12);
-        gain.gain.setValueAtTime(0.1, now);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
-    }
-
-    osc.connect(gain);
-    gain.connect(audioCtx.destination);
-    osc.start(now);
-    osc.stop(now + 0.26);
-}
-
-// Слежение глазами за курсором
-function trackEyes(clientX, clientY) {
+// 1. Слежение глазами за курсором и пальцем
+function moveEyes(clientX, clientY) {
     const rect = grinchSvg.getBoundingClientRect();
-    const centerX = rect.left + rect.width / 2;
-    const centerY = rect.top + rect.height / 2;
+    const svgCenterX = rect.left + rect.width / 2;
+    const svgCenterY = rect.top + rect.height / 2;
 
-    const angle = Math.atan2(clientY - centerY, clientX - centerX);
-    const maxMove = 6;
-    const dx = Math.cos(angle) * maxMove;
-    const dy = Math.sin(angle) * maxMove;
+    const deltaX = clientX - svgCenterX;
+    const deltaY = clientY - svgCenterY;
+    const angle = Math.atan2(deltaY, deltaX);
 
-    pupilLeft.setAttribute('cx', 126 + dx);
-    pupilLeft.setAttribute('cy', 162 + dy);
-    pupilLeftCore.setAttribute('cx', 126 + dx);
-    pupilLeftCore.setAttribute('cy', 162 + dy);
+    const maxOffset = 7;
+    const offsetX = Math.cos(angle) * maxOffset;
+    const offsetY = Math.sin(angle) * maxOffset;
 
-    pupilRight.setAttribute('cx', 194 + dx);
-    pupilRight.setAttribute('cy', 162 + dy);
-    pupilRightCore.setAttribute('cx', 194 + dx);
-    pupilRightCore.setAttribute('cy', 162 + dy);
+    pupilLeft.setAttribute('cx', 122 + offsetX);
+    pupilLeft.setAttribute('cy', 175 + offsetY);
+    pupilLeftDot.setAttribute('cx', 120 + offsetX);
+    pupilLeftDot.setAttribute('cy', 173 + offsetY);
+
+    pupilRight.setAttribute('cx', 178 + offsetX);
+    pupilRight.setAttribute('cy', 175 + offsetY);
+    pupilRightDot.setAttribute('cx', 176 + offsetX);
+    pupilRightDot.setAttribute('cy', 173 + offsetY);
 }
 
-window.addEventListener('mousemove', (e) => trackEyes(e.clientX, e.clientY));
+window.addEventListener('mousemove', (e) => moveEyes(e.clientX, e.clientY));
 window.addEventListener('touchmove', (e) => {
     if (e.touches.length > 0) {
-        trackEyes(e.touches[0].clientX, e.touches[0].clientY);
+        moveEyes(e.touches[0].clientX, e.touches[0].clientY);
     }
-});
+}, { passive: true });
 
-// Смена фразы и эмоции
-function nextQuote() {
-    quoteIndex = (quoteIndex + 1) % quotes.length;
-    const current = quotes[quoteIndex];
+// 2. Переключение настроения
+function setMood(index) {
+    currentMoodIndex = index % moods.length;
+    const mood = moods[currentMoodIndex];
 
-    statusText.textContent = current.text;
-    mouth.setAttribute('d', current.mouth);
-    grinchSvg.className.baseVal = current.mood === 'furious' ? 'furious' : '';
+    grinchSvg.classList.remove('angry', 'kind');
+    if (mood.class) grinchSvg.classList.add(mood.class);
+    mouth.setAttribute('d', mood.mouthPath);
+    statusText.textContent = mood.phrase;
 
-    if (hateScore < 100) {
-        hateScore = Math.min(100, hateScore + 3);
-        hateScoreEl.textContent = hateScore + '%';
-    }
-
-    playGrinchSound('growl');
-}
-
-grinchBox.addEventListener('click', nextQuote);
-document.getElementById('btn-sarcasm').addEventListener('click', nextQuote);
-
-// Режим "Отменить праздник"
-const btnBlackout = document.getElementById('btn-blackout');
-btnBlackout.addEventListener('click', () => {
-    blackout = !blackout;
-    document.body.classList.toggle('blackout-mode', blackout);
-    playGrinchSound('click');
-
-    if (blackout) {
-        systemStatus.textContent = 'STATUS: HOLIDAY CANCELLED';
-        mainTitle.innerHTML = 'Праздник отменён.<br><span class="subtitle-strike">Расходимся.</span>';
-        statusText.textContent = '«Наконец-то тишина, темнота и никакого Jingle Bells.»';
-        btnBlackout.textContent = 'Вернуть мишуру';
-        hateScoreEl.textContent = '100%';
+    if (mood.name === 'kind') {
+        heartIcon.textContent = '❤️';
+        heartIcon.style.transform = 'scale(1.35)';
+        heartSizeText.textContent = 'Сердце: 3x!';
     } else {
-        systemStatus.textContent = 'STATUS: CYNICAL';
-        mainTitle.innerHTML = 'С Новым Годом.<br><span class="subtitle-strike">Какая радость.</span>';
-        statusText.textContent = quotes[quoteIndex].text;
-        btnBlackout.textContent = 'Отменить праздник';
-        hateScoreEl.textContent = hateScore + '%';
+        heartIcon.textContent = '💚';
+        heartIcon.style.transform = 'scale(1)';
+        heartSizeText.textContent = 'Сердце: 1x';
+    }
+}
+
+grinchBox.addEventListener('click', () => setMood(currentMoodIndex + 1));
+document.getElementById('btn-mood').addEventListener('click', () => setMood(currentMoodIndex + 1));
+
+// 3. Кнопка "Украсть праздник"
+const btnSteal = document.getElementById('btn-steal');
+btnSteal.addEventListener('click', () => {
+    isStolen = !isStolen;
+    if (isStolen) {
+        mainTitle.classList.add('stolen');
+        setMood(0);
+        statusText.textContent = '«Хе-хе! Праздник украден!»';
+        btnSteal.textContent = 'Вернуть праздник';
+    } else {
+        mainTitle.classList.remove('stolen');
+        setMood(2);
+        btnSteal.textContent = 'Украсть праздник';
     }
 });
 
-// Управление звуком
-const btnSound = document.getElementById('btn-sound');
-btnSound.addEventListener('click', () => {
-    soundEnabled = !soundEnabled;
-    btnSound.textContent = soundEnabled ? 'Звук: ВКЛ' : 'Звук: ВЫКЛ';
-    if (soundEnabled) playGrinchSound('click');
+// 4. Генератор снега и конфеток
+const snowContainer = document.getElementById('snow-container');
+const btnSnow = document.getElementById('btn-snow');
+const candies = ['🍬', '🍭', '🍫'];
+
+function createFallingItem() {
+    if (!snowEnabled) return;
+    const item = document.createElement('div');
+    item.classList.add('falling-item');
+
+    // С вероятностью 30% падает конфетка вместо снежинки
+    const isCandy = Math.random() < 0.3;
+    if (isCandy) {
+        item.classList.add('candy');
+        item.textContent = candies[Math.floor(Math.random() * candies.length)];
+        item.style.fontSize = (Math.random() * 10 + 18) + 'px';
+
+        // Ловим конфетку при нажатии
+        item.addEventListener('pointerdown', (e) => {
+            e.stopPropagation();
+            candiesCaught++;
+            statusText.textContent = `«Эй! Это моя конфета! (Поймано: ${candiesCaught})»`;
+            item.remove();
+        });
+    } else {
+        item.textContent = '❄';
+        item.style.color = '#ffffff';
+        item.style.fontSize = (Math.random() * 12 + 10) + 'px';
+    }
+
+    item.style.left = Math.random() * 94 + 'vw';
+    const duration = Math.random() * 3 + 3.5;
+    item.style.animationDuration = duration + 's';
+
+    snowContainer.appendChild(item);
+    setTimeout(() => {
+        if (item.parentNode) item.remove();
+    }, duration * 1000);
+}
+
+setInterval(createFallingItem, 280);
+
+btnSnow.addEventListener('click', () => {
+    snowEnabled = !snowEnabled;
+    btnSnow.textContent = snowEnabled ? 'Снег и конфеты: ВКЛ' : 'Снег и конфеты: ВЫКЛ';
+    if (!snowEnabled) snowContainer.innerHTML = '';
 });
 
-// Реалистичный мягкий снег на Canvas (мелкие частицы вместо эмодзи)
-const canvas = document.getElementById('snow-canvas');
-const ctx = canvas.getContext('2d');
-let particles = [];
+// 5. Воспроизведение поздравления Гринчем
+const btnGreet = document.getElementById('btn-greet');
 
-function resizeCanvas() {
-    canvas.width = window.innerWidth;
-    canvas.height = window.innerHeight;
-}
-window.addEventListener('resize', resizeCanvas);
-resizeCanvas();
+btnGreet.addEventListener('click', () => {
+    setMood(2); // Делаем добрую улыбку
 
-for (let i = 0; i < 70; i++) {
-    particles.push({
-        x: Math.random() * canvas.width,
-        y: Math.random() * canvas.height,
-        r: Math.random() * 2 + 0.6,
-        speedY: Math.random() * 0.8 + 0.3,
-        speedX: Math.random() * 0.4 - 0.2,
-        opacity: Math.random() * 0.5 + 0.15
-    });
-}
+    if (greetingMode === 'audio' && recordedAudioUrl) {
+        const audio = new Audio(recordedAudioUrl);
+        // Понижаем скорость/тон воспроизведения, чтобы голос стал грубее как у Гринча
+        audio.preservesPitch = false;
+        audio.playbackRate = 0.82;
 
-function animateSnow() {
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
-    particles.forEach((p) => {
-        ctx.beginPath();
-        ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
-        ctx.fillStyle = `rgba(228, 228, 231, ${p.opacity})`;
-        ctx.fill();
+        statusText.textContent = '«Слушайте внимательно...»';
+        grinchSvg.classList.add('talking');
 
-        p.y += p.speedY;
-        p.x += p.speedX;
+        audio.onended = () => {
+            grinchSvg.classList.remove('talking');
+            statusText.textContent = '«Ну вот, я поздравил. Довольны?»';
+        };
+        audio.play();
+    } else {
+        // Синтез речи из текста
+        window.speechSynthesis.cancel();
+        const utterance = new SpeechSynthesisUtterance(savedTtsText);
+        utterance.lang = 'ru-RU';
+        utterance.pitch = 0.55; // Низкий голос Гринча
+        utterance.rate = 0.92;
 
-        if (p.y > canvas.height) {
-            p.y = -5;
-            p.x = Math.random() * canvas.width;
-        }
-    });
-    requestAnimationFrame(animateSnow);
-}
-animateSnow();
+        statusText.textContent = `«${savedTtsText}»`;
+        grinchSvg.classList.add('talking');
+
+        utterance.onend = () => {
+            grinchSvg.classList.remove('talking');
+        };
+        window.speechSynthesis.speak(utterance);
+    }
+});
+
+// 6. Логика админки (запись голоса и сохранение текста)
+const adminModal = document.getElementById('admin-modal');
+const ttsInput = document.getElementById('tts-text');
+const recordStatus = document.getElementById('record-status');
+const btnRecord = document.getElementById('btn-record');
+const btnStopRecord = document.getElementById('btn-stop-record');
+
+ttsInput.value = savedTtsText;
+
+document.getElementById('btn-open-admin').addEventListener('click', () => {
+    adminModal.classList.add('open');
+});
+
+document.getElementById('btn-close-admin').addEventListener('click', () => {
+    adminModal.classList.remove('open');
+});
+
+document.getElementById('btn-save-tts').addEventListener('click', () => {
+    const text = ttsInput.value.trim();
+    if (text) {
+        savedTtsText = text;
+        localStorage.setItem('grinch_tts', text);
+        greetingMode = 'tts';
+        adminModal.classList.remove('open');
+        statusText.textContent = 'Текст сохранен! Нажмите «Поздравить!»';
+    }
+});
+
+// Запись с микрофона через MediaRecorder
+let mediaRecorder = null;
+let audioChunks = [];
+
+btnRecord.addEventListener('click', async () => {
+    try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        mediaRecorder = new MediaRecorder(stream);
+        audioChunks = [];
+
+        mediaRecorder.ondataavailable = (e) => {
+            if (e.data.size > 0) audioChunks.push(e.data);
+        };
+
+        mediaRecorder.onstop = () => {
+            const audioBlob = new Blob(audioChunks, { type: 'audio/webm' });
+            recordedAudioUrl = URL.createObjectURL(audioBlob);
+            greetingMode = 'audio';
+            recordStatus.textContent = '✅ Голос записан! Нажмите «Поздравить!»';
+            stream.getTracks().forEach(track => track.stop());
+        };
+
+        mediaRecorder.start();
+        btnRecord.disabled = true;
+        btnStopRecord.disabled = false;
+        recordStatus.textContent = '🔴 Идет запись... Говорите!';
+    } catch (err) {
+        recordStatus.textContent = '❌ Нет доступа к микрофону (нужен HTTPS)';
+    }
+});
+
+btnStopRecord.addEventListener('click', () => {
+    if (mediaRecorder && mediaRecorder.state !== 'inactive') {
+        mediaRecorder.stop();
+        btnRecord.disabled = false;
+        btnStopRecord.disabled = true;
+    }
+});
