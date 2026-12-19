@@ -15,16 +15,17 @@
     -webkit-tap-highlight-color: transparent;
 }
 
+html, body {
+    height: 100%;
+    overflow: hidden;
+}
+
 body {
-    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
     background: radial-gradient(circle at top, #1e293b, #090d16);
     color: var(--text-color);
-    min-height: 100dvh;
     display: flex;
-    flex-direction: column;
-    align-items: center;
     justify-content: center;
-    overflow: hidden;
     position: relative;
 }
 
@@ -38,62 +39,78 @@ body {
 
 .falling-item {
     position: absolute;
-    top: -30px;
+    top: -35px;
     opacity: 0.9;
     animation: fall linear forwards;
 }
 
-/* Конфетки можно ловить пальцем или кликом */
 .falling-item.candy {
     pointer-events: auto;
     cursor: pointer;
+    padding: 8px; /* Увеличиваем область нажатия пальцем на конфету */
     filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.4));
 }
 
 @keyframes fall {
-    0% {
-        transform: translateY(0) rotate(0deg);
-    }
-    100% {
-        transform: translateY(108dvh) rotate(360deg);
-    }
+    0% { transform: translateY(0) rotate(0deg); }
+    100% { transform: translateY(108vh) rotate(360deg); }
 }
 
-/* Основной интерфейс */
-.container {
+/* Главный адаптивный каркас на всю высоту экрана */
+.app-layout {
     z-index: 2;
-    text-align: center;
-    padding: 16px;
-    max-width: 480px;
     width: 100%;
-    margin-bottom: 50px;
+    max-width: 460px;
+    height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: max(16px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom));
+    text-align: center;
+}
+
+.header {
+    flex-shrink: 0;
 }
 
 h1 {
-    font-size: clamp(1.5rem, 6vw, 2.1rem);
-    margin-bottom: 8px;
+    font-size: clamp(1.4rem, 5.5vw, 2rem);
+    line-height: 1.2;
+    margin-bottom: 6px;
     transition: transform 0.6s cubic-bezier(0.68, -0.55, 0.27, 1.55), opacity 0.5s;
 }
 
 h1.stolen {
-    transform: translateY(150px) scale(0) rotate(360deg);
+    transform: translateY(120px) scale(0) rotate(360deg);
     opacity: 0;
 }
 
+/* Фиксированная высота блока текста, чтобы кнопки не прыгали */
 .status-text {
     color: #94a3b8;
-    margin-bottom: 14px;
-    min-height: 24px;
-    font-size: clamp(0.92rem, 3.8vw, 1.05rem);
-    padding: 0 10px;
+    font-size: clamp(0.88rem, 3.6vw, 1rem);
+    line-height: 1.35;
+    min-height: 2.8em;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 6px;
 }
 
-/* Сцена с Гринчем (адаптивная) */
+/* Центральная сцена с авто-масштабированием по высоте */
+.stage-area {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 0;
+    padding: 4px 0;
+}
+
 .grinch-wrapper {
-    position: relative;
-    width: min(270px, 68vw);
-    height: min(290px, 72vw);
-    margin: 0 auto 20px;
+    height: 100%;
+    max-height: 280px;
+    aspect-ratio: 300 / 320;
     cursor: pointer;
     touch-action: none;
     transition: transform 0.2s ease;
@@ -106,7 +123,7 @@ h1.stolen {
 svg {
     width: 100%;
     height: 100%;
-    filter: drop-shadow(0 15px 25px rgba(0, 0, 0, 0.5));
+    filter: drop-shadow(0 12px 20px rgba(0, 0, 0, 0.5));
 }
 
 /* Анимации частей лица */
@@ -119,51 +136,40 @@ svg {
     transition: d 0.15s ease;
 }
 
-.angry .eyebrow-left {
-    transform: rotate(18deg) translateY(6px);
-}
-.angry .eyebrow-right {
-    transform: rotate(-18deg) translateY(6px);
-}
+.angry .eyebrow-left { transform: rotate(18deg) translateY(6px); }
+.angry .eyebrow-right { transform: rotate(-18deg) translateY(6px); }
 
-.kind .eyebrow-left {
-    transform: rotate(-12deg) translateY(-4px);
-}
-.kind .eyebrow-right {
-    transform: rotate(12deg) translateY(-4px);
-}
+.kind .eyebrow-left { transform: rotate(-12deg) translateY(-4px); }
+.kind .eyebrow-right { transform: rotate(12deg) translateY(-4px); }
 
-/* Анимация разговора */
 .talking #grinch-mouth {
-    animation: talkAnim 0.25s infinite alternate;
+    animation: talkAnim 0.22s infinite alternate;
 }
 
 @keyframes talkAnim {
-    0% {
-        d: path("M 100 245 Q 150 265 200 245");
-    }
-    100% {
-        d: path("M 110 240 Q 150 295 190 240");
-    }
+    0% { d: path("M 100 245 Q 150 265 200 245"); }
+    100% { d: path("M 110 240 Q 150 295 190 240"); }
 }
 
-/* Кнопки управления */
+/* Сетка кнопок */
 .controls {
+    flex-shrink: 0;
     display: grid;
     grid-template-columns: 1fr 1fr;
-    gap: 10px;
+    gap: 8px;
+    margin-bottom: 12px;
 }
 
 button {
     background: var(--card-bg);
     color: var(--text-color);
     border: 1px solid #334155;
-    padding: 12px 14px;
+    padding: 12px 10px;
     border-radius: 12px;
-    font-size: 0.92rem;
+    font-size: 0.9rem;
     font-weight: 600;
     cursor: pointer;
-    transition: all 0.2s ease;
+    transition: transform 0.15s ease, background 0.2s ease;
 }
 
 button:active {
@@ -175,6 +181,11 @@ button.primary {
     border-color: var(--grinch-green);
     grid-column: span 2;
     font-size: 1rem;
+    padding: 13px;
+}
+
+button.full-span {
+    grid-column: span 2;
 }
 
 button.danger {
@@ -187,34 +198,34 @@ button:disabled {
     cursor: not-allowed;
 }
 
-/* Нижние виджеты */
+/* Нижняя панель без наложений */
+.bottom-bar {
+    flex-shrink: 0;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+}
+
 .admin-toggle {
-    position: fixed;
-    bottom: 16px;
-    left: 16px;
-    z-index: 3;
-    padding: 10px 14px;
-    border-radius: 14px;
-    font-size: 1.1rem;
+    padding: 9px 14px;
+    border-radius: 12px;
+    font-size: 0.85rem;
 }
 
 .heart-meter {
-    position: fixed;
-    bottom: 16px;
-    right: 16px;
     background: var(--card-bg);
-    padding: 10px 14px;
-    border-radius: 14px;
+    padding: 9px 14px;
+    border-radius: 12px;
     border: 1px solid #334155;
     display: flex;
     align-items: center;
-    gap: 8px;
-    font-size: 0.9rem;
-    z-index: 3;
+    gap: 6px;
+    font-size: 0.85rem;
 }
 
 .heart-icon {
-    font-size: 1.3rem;
+    font-size: 1.15rem;
     display: inline-block;
     transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
 }
@@ -223,7 +234,7 @@ button:disabled {
 .modal-overlay {
     position: fixed;
     inset: 0;
-    background: rgba(9, 13, 22, 0.85);
+    background: rgba(9, 13, 22, 0.88);
     backdrop-filter: blur(6px);
     display: none;
     align-items: center;
@@ -240,9 +251,9 @@ button:disabled {
     background: var(--card-bg);
     border: 1px solid #334155;
     border-radius: 20px;
-    padding: 20px;
+    padding: 18px;
     width: 100%;
-    max-width: 400px;
+    max-width: 390px;
     box-shadow: 0 20px 40px rgba(0, 0, 0, 0.6);
 }
 
@@ -250,22 +261,22 @@ button:disabled {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    margin-bottom: 16px;
+    margin-bottom: 14px;
 }
 
 .modal-header h2 {
-    font-size: 1.2rem;
+    font-size: 1.15rem;
 }
 
 .close-btn {
-    padding: 6px 10px;
+    padding: 6px 12px;
     border-radius: 8px;
 }
 
 .admin-section {
     display: flex;
     flex-direction: column;
-    gap: 10px;
+    gap: 8px;
     text-align: left;
 }
 
@@ -282,31 +293,28 @@ textarea {
     border-radius: 10px;
     padding: 10px;
     font-family: inherit;
-    font-size: 0.95rem;
+    font-size: 16px; /* Важно для iOS, чтобы экран не зумился при вводе текста */
     resize: none;
     user-select: text;
-}
-
-.full-width {
-    width: 100%;
 }
 
 .divider {
     text-align: center;
     color: #64748b;
-    font-size: 0.8rem;
+    font-size: 0.78rem;
     font-weight: bold;
-    margin: 16px 0;
+    margin: 12px 0;
 }
 
 .record-controls {
     display: grid;
     grid-template-columns: 1fr 1fr;
-    gap: 10px;
+    gap: 8px;
 }
 
 .record-status {
-    font-size: 0.85rem;
+    font-size: 0.82rem;
     color: var(--grinch-green);
     text-align: center;
+    min-height: 1.2em;
 }

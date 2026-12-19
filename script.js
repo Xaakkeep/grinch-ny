@@ -11,7 +11,6 @@ const pupilLeftDot = document.getElementById('pupil-left-dot');
 const pupilRight = document.getElementById('pupil-right');
 const pupilRightDot = document.getElementById('pupil-right-dot');
 
-// Состояния персонажа
 const moods = [
     {
         name: 'smirk',
@@ -38,7 +37,6 @@ let isStolen = false;
 let snowEnabled = true;
 let candiesCaught = 0;
 
-// Режим поздравления: 'tts' (текст) или 'audio' (запись с микрофона)
 let greetingMode = 'tts';
 let savedTtsText = localStorage.getItem('grinch_tts') || 'С Новым годом! Так уж и быть, сегодня я не буду воровать ваши подарки. Счастья и здоровья!';
 let recordedAudioUrl = null;
@@ -75,6 +73,12 @@ window.addEventListener('touchmove', (e) => {
     }
 }, { passive: true });
 
+window.addEventListener('touchstart', (e) => {
+    if (e.touches.length > 0) {
+        moveEyes(e.touches[0].clientX, e.touches[0].clientY);
+    }
+}, { passive: true });
+
 // 2. Переключение настроения
 function setMood(index) {
     currentMoodIndex = index % moods.length;
@@ -87,7 +91,7 @@ function setMood(index) {
 
     if (mood.name === 'kind') {
         heartIcon.textContent = '❤️';
-        heartIcon.style.transform = 'scale(1.35)';
+        heartIcon.style.transform = 'scale(1.3)';
         heartSizeText.textContent = 'Сердце: 3x!';
     } else {
         heartIcon.textContent = '💚';
@@ -125,14 +129,12 @@ function createFallingItem() {
     const item = document.createElement('div');
     item.classList.add('falling-item');
 
-    // С вероятностью 30% падает конфетка вместо снежинки
     const isCandy = Math.random() < 0.3;
     if (isCandy) {
         item.classList.add('candy');
         item.textContent = candies[Math.floor(Math.random() * candies.length)];
-        item.style.fontSize = (Math.random() * 10 + 18) + 'px';
+        item.style.fontSize = (Math.random() * 8 + 20) + 'px';
 
-        // Ловим конфетку при нажатии
         item.addEventListener('pointerdown', (e) => {
             e.stopPropagation();
             candiesCaught++;
@@ -142,10 +144,10 @@ function createFallingItem() {
     } else {
         item.textContent = '❄';
         item.style.color = '#ffffff';
-        item.style.fontSize = (Math.random() * 12 + 10) + 'px';
+        item.style.fontSize = (Math.random() * 10 + 10) + 'px';
     }
 
-    item.style.left = Math.random() * 94 + 'vw';
+    item.style.left = (Math.random() * 88 + 4) + 'vw';
     const duration = Math.random() * 3 + 3.5;
     item.style.animationDuration = duration + 's';
 
@@ -155,7 +157,7 @@ function createFallingItem() {
     }, duration * 1000);
 }
 
-setInterval(createFallingItem, 280);
+setInterval(createFallingItem, 300);
 
 btnSnow.addEventListener('click', () => {
     snowEnabled = !snowEnabled;
@@ -163,17 +165,17 @@ btnSnow.addEventListener('click', () => {
     if (!snowEnabled) snowContainer.innerHTML = '';
 });
 
-// 5. Воспроизведение поздравления Гринчем
+// 5. Воспроизведение поздравления Гринчем (с поддержкой iOS и Android)
 const btnGreet = document.getElementById('btn-greet');
 
 btnGreet.addEventListener('click', () => {
-    setMood(2); // Делаем добрую улыбку
+    setMood(2);
 
     if (greetingMode === 'audio' && recordedAudioUrl) {
         const audio = new Audio(recordedAudioUrl);
-        // Понижаем скорость/тон воспроизведения, чтобы голос стал грубее как у Гринча
         audio.preservesPitch = false;
-        audio.playbackRate = 0.82;
+        audio.webkitPreservesPitch = false;
+        audio.playbackRate = 0.84;
 
         statusText.textContent = '«Слушайте внимательно...»';
         grinchSvg.classList.add('talking');
@@ -182,26 +184,41 @@ btnGreet.addEventListener('click', () => {
             grinchSvg.classList.remove('talking');
             statusText.textContent = '«Ну вот, я поздравил. Довольны?»';
         };
-        audio.play();
-    } else {
-        // Синтез речи из текста
+        audio.play().catch(() => {
+            grinchSvg.classList.remove('talking');
+            statusText.textContent = 'Нажмите еще раз для воспроизведения';
+        });
+    } else if ('speechSynthesis' in window) {
         window.speechSynthesis.cancel();
         const utterance = new SpeechSynthesisUtterance(savedTtsText);
         utterance.lang = 'ru-RU';
-        utterance.pitch = 0.55; // Низкий голос Гринча
+        utterance.pitch = 0.6;
         utterance.rate = 0.92;
 
         statusText.textContent = `«${savedTtsText}»`;
         grinchSvg.classList.add('talking');
 
+        // Страховка на случай, если мобильный браузер не вызовет onend
+        const fallbackTimer = setTimeout(() => {
+            grinchSvg.classList.remove('talking');
+        }, Math.max(3000, savedTtsText.length * 85));
+
         utterance.onend = () => {
+            clearTimeout(fallbackTimer);
             grinchSvg.classList.remove('talking');
         };
+        utterance.onerror = () => {
+            clearTimeout(fallbackTimer);
+            grinchSvg.classList.remove('talking');
+        };
+
         window.speechSynthesis.speak(utterance);
+    } else {
+        statusText.textContent = `«${savedTtsText}»`;
     }
 });
 
-// 6. Логика админки (запись голоса и сохранение текста)
+// 6. Логика админки
 const adminModal = document.getElementById('admin-modal');
 const ttsInput = document.getElementById('tts-text');
 const recordStatus = document.getElementById('record-status');
@@ -229,25 +246,34 @@ document.getElementById('btn-save-tts').addEventListener('click', () => {
     }
 });
 
-// Запись с микрофона через MediaRecorder
+// Запись с микрофона с автовыбором формата (для iPhone и Android)
 let mediaRecorder = null;
 let audioChunks = [];
 
 btnRecord.addEventListener('click', async () => {
     try {
         const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-        mediaRecorder = new MediaRecorder(stream);
+
+        let options = {};
+        if (MediaRecorder.isTypeSupported('audio/webm')) {
+            options = { mimeType: 'audio/webm' };
+        } else if (MediaRecorder.isTypeSupported('audio/mp4')) {
+            options = { mimeType: 'audio/mp4' };
+        }
+
+        mediaRecorder = new MediaRecorder(stream, options);
         audioChunks = [];
 
         mediaRecorder.ondataavailable = (e) => {
-            if (e.data.size > 0) audioChunks.push(e.data);
+            if (e.data && e.data.size > 0) audioChunks.push(e.data);
         };
 
         mediaRecorder.onstop = () => {
-            const audioBlob = new Blob(audioChunks, { type: 'audio/webm' });
+            const mimeType = mediaRecorder.mimeType || 'audio/webm';
+            const audioBlob = new Blob(audioChunks, { type: mimeType });
             recordedAudioUrl = URL.createObjectURL(audioBlob);
             greetingMode = 'audio';
-            recordStatus.textContent = '✅ Голос записан! Нажмите «Поздравить!»';
+            recordStatus.textContent = '✅ Голос записан! Закройте окно и жмите «Поздравить!»';
             stream.getTracks().forEach(track => track.stop());
         };
 
@@ -256,7 +282,7 @@ btnRecord.addEventListener('click', async () => {
         btnStopRecord.disabled = false;
         recordStatus.textContent = '🔴 Идет запись... Говорите!';
     } catch (err) {
-        recordStatus.textContent = '❌ Нет доступа к микрофону (нужен HTTPS)';
+        recordStatus.textContent = '❌ Нет доступа к микрофону';
     }
 });
 
